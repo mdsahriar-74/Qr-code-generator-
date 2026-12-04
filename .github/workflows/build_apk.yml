@@ -9,11 +9,8 @@ on:
 
 jobs:
   build:
+    name: Build Debug APK
     runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: ./qr-code-generator-android
 
     steps:
     - name: Checkout Repository
@@ -26,11 +23,15 @@ jobs:
         java-version: '17'
         cache: 'gradle'
 
-    - name: Grant execute permission for gradlew
-      run: chmod +x gradlew
+    - name: Navigate to project folder and make gradlew executable
+      run: |
+        cd qr-code-generator-android
+        chmod +x gradlew
 
-    - name: Build Debug APK with Gradle
-      run: ./gradlew assembleDebug
+    - name: Build APK with Gradle
+      run: |
+        cd qr-code-generator-android
+        ./gradlew assembleDebug --stacktrace
 
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v4
