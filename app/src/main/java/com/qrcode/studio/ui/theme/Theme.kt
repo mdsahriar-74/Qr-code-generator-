@@ -1,70 +1,73 @@
 package com.qrcode.studio.ui.theme
 
 import android.app.Activity
-import android.os.Build
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80,
-    background = Color(0xFF1a1a2e),
-    surface = Color(0xFF16213e),
+private val LightColors = lightColorScheme(
+    primary = BrandIndigo,
     onPrimary = Color.White,
-    onSecondary = Color.Black,
-    onTertiary = Color.Black,
-    onBackground = Color.White,
-    onSurface = Color.White,
-    error = ErrorColor
+    primaryContainer = Color(0xFFE0E7FF),
+    onPrimaryContainer = Color(0xFF1E1B4B),
+    secondary = BrandPink,
+    onSecondary = Color.White,
+    tertiary = BrandTeal,
+    onTertiary = Color.White,
+    background = AppBackgroundLight,
+    onBackground = Ink,
+    surface = Color.White,
+    onSurface = Ink,
+    surfaceVariant = SurfaceVariantLight,
+    onSurfaceVariant = Muted,
+    outline = OutlineLight,
+    error = ErrorRed,
+    onError = Color.White
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = AccentColor,
-    secondary = Color(0xFFec4899),
-    tertiary = Color(0xFF14b8a6),
-    background = SurfaceLight,
-    surface = SurfaceLight,
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = TextPrimary,
-    onSurface = TextPrimary,
-    error = ErrorColor
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFF818CF8),
+    onPrimary = Color(0xFF1E1B4B),
+    primaryContainer = Color(0xFF312E81),
+    onPrimaryContainer = Color(0xFFE0E7FF),
+    secondary = Color(0xFFF9A8D4),
+    onSecondary = Color(0xFF500724),
+    tertiary = Color(0xFF5EEAD4),
+    onTertiary = Color(0xFF042F2E),
+    background = AppBackgroundDark,
+    onBackground = InkDark,
+    surface = SurfaceDark,
+    onSurface = InkDark,
+    surfaceVariant = SurfaceVariantDark,
+    onSurfaceVariant = MutedDark,
+    outline = OutlineDark,
+    error = Color(0xFFFF8A80),
+    onError = Color(0xFF690005)
 )
 
 @Composable
 fun QRStudioTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    val colorScheme = if (darkTheme) DarkColors else LightColors
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as Activity).window
-            window.statusBarColor = Color(0xFF1a1a2e).toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            val window = view.context.findActivity()?.window ?: return@SideEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            // Both screens use a dark brand header, so status bar icons stay light.
+            controller.isAppearanceLightStatusBars = false
+            controller.isAppearanceLightNavigationBars = !darkTheme
         }
     }
 
@@ -73,4 +76,10 @@ fun QRStudioTheme(
         typography = AppTypography,
         content = content
     )
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

@@ -1,684 +1,804 @@
 package com.qrcode.studio.ui.screens
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.AlternateEmail
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.qrcode.studio.BuildConfig
+import com.qrcode.studio.model.QrFormData
 import com.qrcode.studio.model.QrType
 import com.qrcode.studio.repository.QrRepository
+import com.qrcode.studio.ui.theme.BrandIndigo
+import com.qrcode.studio.ui.theme.BrandIndigoDark
+import com.qrcode.studio.ui.theme.BrandPink
+import com.qrcode.studio.ui.theme.QrPalette
+import com.qrcode.studio.ui.theme.QrPalettes
+import com.qrcode.studio.viewmodel.QrConfig
 import com.qrcode.studio.viewmodel.QrGeneratorViewModel
 import com.qrcode.studio.viewmodel.UiState
+import kotlin.math.roundToInt
 
 @Composable
-fun HomeScreen(
-    onGenerateComplete: (android.net.Uri) -> Unit,
-    viewModel: QrGeneratorViewModel = hiltViewModel()
-) {
-    val context = LocalContext.current
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val config by viewModel.config.collectAsStateWithLifecycle()
+fun HomeScreen(viewModel: QrGeneratorViewModel) {
+    val form by viewModel.form.collectAsStateWithLifecycle()
     val selectedType by viewModel.selectedType.collectAsStateWithLifecycle()
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    var activeTab by remember { mutableIntStateOf(0) }
-    val types = listOf(QrType.TEXT, QrType.WIFI, QrType.EMAIL, QrType.PHONE, QrType.VCARD)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val isGenerating = uiState is UiState.Loading
+    val errorMessage = (uiState as? UiState.Error)?.message
+
+    LaunchedEffect(errorMessage) {
+        if (errorMessage != null) {
+            snackbarHostState.showSnackbar(errorMessage)
+            viewModel.dismissError()
+        }
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8F9FA))
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        Column {
-            // Header
-            Surface(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(70.dp)
-                        .background(Brush.linearGradient(listOf(Color(0xFF6366f1), Color(0xFF4f46e5), Color(0xFFec4899))))
-                        .padding(horizontal(16.dp), vertical(14.dp))
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            Icons.Default.QrCodeScanner,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                "QR Studio",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                color = Color.White
-                            )
-                            Text(
-                                "Professional QR Generator",
-                                fontSize = 11.sp,
-                                color = Color.White.copy(alpha = 0.7f)
-                            )
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Chip(
-                            onClick = {},
-                            colors = ChipDefaults.chipColors(
-                                containerColor = Color.White.copy(alpha = 0.2f),
-                                contentColor = Color.White,
-                            ),
-                            border = null,
-                            modifier = Modifier.height(24.dp)
-                        ) {
-                            Text("v1.0", fontSize = 10.sp, fontWeight = FontWeight.Medium)
-                        }
-                    }
-                }
-            }
+        Column(modifier = Modifier.fillMaxSize()) {
+            AppHeader()
 
-            // Content
-            Column(
+            LazyColumn(
                 modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal(16.dp)),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .weight(1f)
+                    .imePadding()
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = 16.dp,
+                    end = 16.dp,
+                    bottom = 24.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Type Selector Pills
-                Text(
-                    "Content Type",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.Gray,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    types.forEachIndexed { index, type ->
-                        val isSelected = activeTab == index
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .then(if (isSelected) Modifier.background(Brush.linearGradient(listOf(Color(0xFF6366f1), Color(0xFF4f46e5)))) else Modifier.background(Color.White))
-                                .border(
-                                    1.5.dp,
-                                    if (isSelected) Color.Transparent else Color.LightGray.copy(alpha = 0.3f),
-                                    RoundedCornerShape(10.dp)
-                                )
-                                .clickable {
-                                    activeTab = index
-                                    viewModel.setType(type)
-                                }
-                                .padding(horizontal(6.dp), vertical(8.dp))
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(
-                                    imageVector = when (type) {
-                                        QrType.TEXT -> Icons.Default.Text
-                                        QrType.WIFI -> Icons.Default.VpnKey
-                                        QrType.EMAIL -> Icons.Default.Mail
-                                        QrType.PHONE -> Icons.Default.Phone
-                                        QrType.VCARD -> Icons.Default.Person
-                                    },
-                                    contentDescription = null,
-                                    modifier = Modifier.size(13.dp),
-                                    tint = if (isSelected) Color.White else Color(0xFF6b7280)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = type.label,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 11.sp,
-                                    color = if (isSelected) Color.White else Color(0xFF6b7280)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Form Fields based on active tab
-                when (activeTab) {
-                    0 -> {
-                        // Text / URL
-                        OutlinedTextField(
-                            value = viewModel.textInput,
-                            onValueChange = { viewModel.textInput = it },
-                            placeholder = { Text("Enter text or URL...", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Text, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Your Content", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            singleLine = false,
-                            maxLines = 3,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp)
-                        )
-                    }
-                    1 -> {
-                        // WiFi
-                        OutlinedTextField(
-                            value = viewModel.wifiSsid,
-                            onValueChange = { viewModel.wifiSsid = it },
-                            placeholder = { Text("Network name (SSID)", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Wifi, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Network Name", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = viewModel.wifiPassword,
-                            onValueChange = { viewModel.wifiPassword = it },
-                            placeholder = { Text("WiFi password", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Password", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        ExposedDropdownMenuBox(
-                            expanded = false,
-                            onExpandedChange = {}
-                        ) {
-                            TextField(
-                                value = viewModel.wifiEncryption,
-                                onValueChange = {},
-                                readOnly = true,
-                                label = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Shield, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("Encryption", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                    }
-                                },
-                                colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = Color.White,
-                                    unfocusedContainerColor = Color.White.copy(alpha = 0.5f)
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                    2 -> {
-                        // Email
-                        OutlinedTextField(
-                            value = viewModel.emailAddr,
-                            onValueChange = { viewModel.emailAddr = it },
-                            placeholder = { Text("hello@example.com", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.AtSign, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Email Address", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = viewModel.emailSubject,
-                            onValueChange = { viewModel.emailSubject = it },
-                            placeholder = { Text("Subject", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Label, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Subject", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = viewModel.emailBody,
-                            onValueChange = { viewModel.emailBody = it },
-                            placeholder = { Text("Write your message...", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Message, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Message", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            singleLine = false,
-                            maxLines = 2,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
-                        )
-                    }
-                    3 -> {
-                        // Phone
-                        OutlinedTextField(
-                            value = viewModel.phoneNumber,
-                            onValueChange = { viewModel.phoneNumber = it },
-                            placeholder = { Text("+880 1XXX-XXXXXX", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Smartphone, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Phone Number", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    4 -> {
-                        // vCard
-                        OutlinedTextField(
-                            value = viewModel.vcardFirst,
-                            onValueChange = { viewModel.vcardFirst = it },
-                            placeholder = { Text("John", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("First Name", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = viewModel.vcardLast,
-                            onValueChange = { viewModel.vcardLast = it },
-                            placeholder = { Text("Doe", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Last Name", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = viewModel.vcardOrg,
-                            onValueChange = { viewModel.vcardOrg = it },
-                            placeholder = { Text("Company Inc.", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Business, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Organization", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = viewModel.vcardPhone,
-                            onValueChange = { viewModel.vcardPhone = it },
-                            placeholder = { Text("+880 1XXX-XXXXXX", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Phone", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = viewModel.vcardEmail,
-                            onValueChange = { viewModel.vcardEmail = it },
-                            placeholder = { Text("john@company.com", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Email", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = viewModel.vcardWebsite,
-                            onValueChange = { viewModel.vcardWebsite = it },
-                            placeholder = { Text("https://example.com", fontSize = 13.sp, color = Color.Gray.copy(alpha = 0.6f)) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Globe, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF6366f1))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Website", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366f1),
-                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionLabel("Content type")
+                        TypeSelector(
+                            selected = selectedType,
+                            onSelect = viewModel::setType
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Customization Section
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            "Customize",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.Gray
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        // Color presets row
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(4),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            items(8) { index ->
-                                val colors = getPresets()[index]
-                                val gradient = Brush.linearGradient(colors)
-                                Box(
-                                    modifier = Modifier
-                                        .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(gradient)
-                                        .border(
-                                            2.dp,
-                                            Color.White,
-                                            RoundedCornerShape(8.dp)
-                                        )
-                                        .clickable {
-                                            viewModel.updateConfig { copy(fgColor = colors[0], bgColor = colors[1]) }
-                                        }
-                                        .padding(2.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(if (index % 2 == 0) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.3f))
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Foreground color picker
-                        Text("Foreground", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Surface(
-                                modifier = Modifier.size(40.dp),
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color(viewModel.config.fgColor)
-                            ) {}
-                            Spacer(modifier = Modifier.width(12.dp))
-                            ExpandedColorPicker(
-                                initialColor = viewModel.config.fgColor,
-                                onColorSelected = { color ->
-                                    viewModel.updateConfig { copy(fgColor = color) }
-                                }
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Background color picker
-                        Text("Background", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Surface(
-                                modifier = Modifier.size(40.dp),
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color(viewModel.config.bgColor)
-                            ) {}
-                            Spacer(modifier = Modifier.width(12.dp))
-                            ExpandedColorPicker(
-                                initialColor = viewModel.config.bgColor,
-                                onColorSelected = { color ->
-                                    viewModel.updateConfig { copy(bgColor = color) }
-                                }
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Size slider
-                        Text("Size: ${viewModel.config.qrSize}px", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.Gray)
-                        Slider(
-                            value = viewModel.config.qrSize.toFloat(),
-                            onValueChange = { newValue ->
-                                viewModel.updateConfig { copy(qrSize = newValue.toInt().coerceIn(200, 1024)) }
-                            },
-                            valueRange = 200f..1024f,
-                            steps = 5,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Margin slider
-                        Text("Margin: ${viewModel.config.margin}px", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.Gray)
-                        Slider(
-                            value = viewModel.config.margin.toFloat(),
-                            onValueChange = { newValue ->
-                                viewModel.updateConfig { copy(margin = newValue.toInt().coerceIn(0, 50)) }
-                            },
-                            valueRange = 0f..50f,
-                            steps = 5,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                item {
+                    FormCard(
+                        type = selectedType,
+                        form = form,
+                        onFormChange = viewModel::updateForm
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Generate Button
-                Button(
-                    onClick = { viewModel.generate() },
-                    enabled = uiState !is UiState.Loading,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF6366f1),
-                        disabledContainerColor = Color.Gray.copy(alpha = 0.5f)
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    if (uiState is UiState.Loading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            strokeWidth = 2.5.dp,
-                            color = Color.White
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text("Generating...", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White)
-                    } else {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(
-                                Icons.Default.AutoFixHigh,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                                tint = Color.White
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                "Generate QR Code",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = Color.White
-                            )
-                        }
-                    }
+                item {
+                    CustomizeCard(
+                        config = config,
+                        onConfigChange = viewModel::updateConfig
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(30.dp))
+                item {
+                    GenerateButton(
+                        isGenerating = isGenerating,
+                        onClick = viewModel::generate
+                    )
+                }
+
+                item {
+                    PrivacyNote()
+                }
             }
         }
 
-        // Error/Success overlays
-        when (val state = uiState) {
-            is UiState.Error -> {
-                Snackbar(
-                    snackbarHostState = rememberSnack barHostState,
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                ) {
-                    Text("Error: ${state.message}")
-                }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(16.dp)
+        )
+    }
+}
+
+@Composable
+private fun AppHeader() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.linearGradient(
+                    listOf(BrandIndigoDark, BrandIndigo, BrandPink)
+                )
+            )
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 18.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(Color.White.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.QrCode2,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(27.dp)
+                )
             }
-            is UiState.Success -> {
-                // Navigate to output screen
-                // We'll handle this differently - show inline
+
+            Spacer(Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "QR Studio",
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Scan-ready codes in seconds",
+                    color = Color.White.copy(alpha = 0.76f),
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            else -> {}
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.18f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "v${BuildConfig.VERSION_NAME}",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 }
 
-// Simple gradient presets
-private fun getPresets(): List<List<Color>> = listOf(
-    listOf(Color(0xFF1a1a2e), Color(0xFF16213e)),
-    listOf(Color(0xFFFF6B6B), Color(0xFFEE5A24)),
-    listOf(Color(0xFF4ECDC4), Color(0xFF44BD97)),
-    listOf(Color(0xFF6C5CE7), Color(0xFFA55EEA)),
-    listOf(Color(0xFFFFCB6E), Color(0xFFE17055)),
-    listOf(Color(0xFF00B894), Color(0xFF55EFB4)),
-    listOf(Color(0xFFE84393), Color(0xFFFF79A8)),
-    listOf(Color(0xFF0984E3), Color(0xFF74B9FF))
-)
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp)
+    )
+}
 
 @Composable
-fun ExpandedColorPicker(initialColor: Int, onColorSelected: (Int) -> Unit) {
-    val currentColor = remember { mutableIntStateOf(initialColor) }
-    val colors = remember { getPresets().map { listOf(it[0], it[1]) }.flatten().distinct() }
-
-    Column {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color(currentColor.intValue))
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            colors.take(8).forEach { c ->
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(c)
-                        .clickable {
-                            currentColor.intValue = c.value
-                            onColorSelected(c.value)
+private fun TypeSelector(
+    selected: QrType,
+    onSelect: (QrType) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        QrType.entries.forEach { type ->
+            val active = type == selected
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(64.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .then(
+                        if (active) {
+                            Modifier.background(
+                                Brush.linearGradient(
+                                    listOf(BrandIndigoDark, BrandIndigo)
+                                )
+                            )
+                        } else {
+                            Modifier.background(MaterialTheme.colorScheme.surface)
                         }
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (active) Color.Transparent else MaterialTheme.colorScheme.outline,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    .selectable(
+                        selected = active,
+                        role = Role.Tab,
+                        onClick = { onSelect(type) }
+                    )
+                    .padding(horizontal = 4.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = type.icon(),
+                    contentDescription = type.label,
+                    tint = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = type.shortLabel,
+                    color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
     }
+}
+
+@Composable
+private fun FormCard(
+    type: QrType,
+    form: QrFormData,
+    onFormChange: ((QrFormData) -> QrFormData) -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = type.formTitle(),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            when (type) {
+                QrType.TEXT -> QrTextField(
+                    value = form.text,
+                    onValueChange = { value -> onFormChange { it.copy(text = value) } },
+                    label = "Your content",
+                    placeholder = "Enter text or a URL...",
+                    icon = Icons.Default.TextFields,
+                    singleLine = false,
+                    minLines = 3,
+                    keyboardType = KeyboardType.Uri
+                )
+
+                QrType.WIFI -> {
+                    QrTextField(
+                        value = form.wifiSsid,
+                        onValueChange = { value -> onFormChange { it.copy(wifiSsid = value) } },
+                        label = "Network name (SSID)",
+                        placeholder = "My home network",
+                        icon = Icons.Default.Wifi
+                    )
+                    QrTextField(
+                        value = form.wifiPassword,
+                        onValueChange = { value -> onFormChange { it.copy(wifiPassword = value) } },
+                        label = "Password",
+                        placeholder = "Network password",
+                        icon = Icons.Default.Lock,
+                        keyboardType = KeyboardType.Password,
+                        visualTransformation = PasswordVisualTransformation(),
+                        enabled = form.wifiEncryption != "NOPASS"
+                    )
+                    SecuritySelector(
+                        selected = form.wifiEncryption,
+                        onSelect = { value -> onFormChange { it.copy(wifiEncryption = value) } }
+                    )
+                }
+
+                QrType.EMAIL -> {
+                    QrTextField(
+                        value = form.emailAddress,
+                        onValueChange = { value -> onFormChange { it.copy(emailAddress = value) } },
+                        label = "Email address",
+                        placeholder = "hello@example.com",
+                        icon = Icons.Default.AlternateEmail,
+                        keyboardType = KeyboardType.Email
+                    )
+                    QrTextField(
+                        value = form.emailSubject,
+                        onValueChange = { value -> onFormChange { it.copy(emailSubject = value) } },
+                        label = "Subject (optional)",
+                        placeholder = "Subject line",
+                        icon = Icons.Default.Mail
+                    )
+                    QrTextField(
+                        value = form.emailBody,
+                        onValueChange = { value -> onFormChange { it.copy(emailBody = value) } },
+                        label = "Message (optional)",
+                        placeholder = "Write your message...",
+                        icon = Icons.Default.Email,
+                        singleLine = false,
+                        minLines = 3,
+                        keyboardType = KeyboardType.Text
+                    )
+                }
+
+                QrType.PHONE -> QrTextField(
+                    value = form.phoneNumber,
+                    onValueChange = { value -> onFormChange { it.copy(phoneNumber = value) } },
+                    label = "Phone number",
+                    placeholder = "+880 1XXX-XXXXXX",
+                    icon = Icons.Default.Phone,
+                    keyboardType = KeyboardType.Phone
+                )
+
+                QrType.VCARD -> {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        QrTextField(
+                            value = form.vcardFirstName,
+                            onValueChange = { value -> onFormChange { it.copy(vcardFirstName = value) } },
+                            label = "First name",
+                            placeholder = "John",
+                            icon = Icons.Default.Person,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QrTextField(
+                            value = form.vcardLastName,
+                            onValueChange = { value -> onFormChange { it.copy(vcardLastName = value) } },
+                            label = "Last name",
+                            placeholder = "Doe",
+                            icon = Icons.Default.Badge,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    QrTextField(
+                        value = form.vcardOrganization,
+                        onValueChange = { value -> onFormChange { it.copy(vcardOrganization = value) } },
+                        label = "Organization (optional)",
+                        placeholder = "Company Inc.",
+                        icon = Icons.Default.Business
+                    )
+                    QrTextField(
+                        value = form.vcardPhone,
+                        onValueChange = { value -> onFormChange { it.copy(vcardPhone = value) } },
+                        label = "Phone (optional)",
+                        placeholder = "+880 1XXX-XXXXXX",
+                        icon = Icons.Default.Phone,
+                        keyboardType = KeyboardType.Phone
+                    )
+                    QrTextField(
+                        value = form.vcardEmail,
+                        onValueChange = { value -> onFormChange { it.copy(vcardEmail = value) } },
+                        label = "Email (optional)",
+                        placeholder = "john@company.com",
+                        icon = Icons.Default.AlternateEmail,
+                        keyboardType = KeyboardType.Email
+                    )
+                    QrTextField(
+                        value = form.vcardWebsite,
+                        onValueChange = { value -> onFormChange { it.copy(vcardWebsite = value) } },
+                        label = "Website (optional)",
+                        placeholder = "https://example.com",
+                        icon = Icons.Default.Language,
+                        keyboardType = KeyboardType.Uri
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QrTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    enabled: Boolean = true
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        placeholder = { Text(placeholder) },
+        leadingIcon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+        },
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = if (singleLine) 1 else 6,
+        enabled = enabled,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        visualTransformation = visualTransformation,
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            focusedLabelColor = MaterialTheme.colorScheme.primary,
+            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            focusedLeadingIconColor = MaterialTheme.colorScheme.primary,
+            unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            cursorColor = MaterialTheme.colorScheme.primary
+        ),
+        modifier = modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+private fun SecuritySelector(
+    selected: String,
+    onSelect: (String) -> Unit
+) {
+    val options = listOf(
+        "WPA" to "WPA / WPA2",
+        "WEP" to "WEP",
+        "NOPASS" to "Open"
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "Security",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { (value, label) ->
+                val active = selected == value
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (active) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (active) Color.Transparent else MaterialTheme.colorScheme.outline,
+                            shape = RoundedCornerShape(50)
+                        )
+                        .clickable { onSelect(value) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = label,
+                        color = if (active) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomizeCard(
+    config: QrConfig,
+    onConfigChange: (QrConfig.() -> QrConfig) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = "Style & size",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            QrPalettes.chunked(4).forEach { palettes ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    palettes.forEach { palette ->
+                        PaletteSwatch(
+                            palette = palette,
+                            selected = palette.foreground.toArgb() == config.fgColor &&
+                                palette.background.toArgb() == config.bgColor,
+                            onClick = {
+                                onConfigChange {
+                                    copy(
+                                        fgColor = palette.foreground.toArgb(),
+                                        bgColor = palette.background.toArgb()
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    repeat(4 - palettes.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+
+            SliderSetting(
+                label = "Size",
+                valueText = "${config.qrSize} px",
+                value = config.qrSize.toFloat(),
+                valueRange = 256f..1024f,
+                steps = 11,
+                onValueChange = { raw ->
+                    val snapped = ((raw / 64f).roundToInt() * 64)
+                        .coerceIn(256, 1024)
+                    onConfigChange { copy(qrSize = snapped) }
+                }
+            )
+
+            SliderSetting(
+                label = "Quiet zone",
+                valueText = if (config.margin == 1) "1 module" else "${config.margin} modules",
+                value = config.margin.toFloat(),
+                valueRange = QrRepository.MIN_MODULES.toFloat()..QrRepository.MAX_MODULES.toFloat(),
+                steps = QrRepository.MAX_MODULES - QrRepository.MIN_MODULES - 1,
+                onValueChange = { raw ->
+                    val modules = raw.roundToInt()
+                        .coerceIn(QrRepository.MIN_MODULES, QrRepository.MAX_MODULES)
+                    onConfigChange { copy(margin = modules) }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun PaletteSwatch(
+    palette: QrPalette,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .height(42.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(palette.foreground, palette.background)
+                )
+            )
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        if (selected) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = "${palette.name} selected",
+                tint = if (palette.foreground.luminance() > 0.5f) Color.Black else Color.White,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SliderSetting(
+    label: String,
+    valueText: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    onValueChange: (Float) -> Unit
+) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = valueText,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps
+        )
+    }
+}
+
+@Composable
+private fun GenerateButton(
+    isGenerating: Boolean,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = !isGenerating,
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = BrandIndigo,
+            contentColor = Color.White,
+            disabledContainerColor = BrandIndigo.copy(alpha = 0.55f),
+            disabledContentColor = Color.White
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+    ) {
+        if (isGenerating) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = Color.White
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "Generating...",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.AutoAwesome,
+                contentDescription = null,
+                modifier = Modifier.size(19.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "Generate QR code",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun PrivacyNote() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Icon(
+            imageVector = Icons.Default.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = "Everything is generated on your device.",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun QrType.icon(): ImageVector = when (this) {
+    QrType.TEXT -> Icons.Default.TextFields
+    QrType.WIFI -> Icons.Default.Wifi
+    QrType.EMAIL -> Icons.Default.Mail
+    QrType.PHONE -> Icons.Default.Phone
+    QrType.VCARD -> Icons.Default.Person
+}
+
+private fun QrType.formTitle(): String = when (this) {
+    QrType.TEXT -> "Text or link"
+    QrType.WIFI -> "Wi-Fi network"
+    QrType.EMAIL -> "Email message"
+    QrType.PHONE -> "Phone call"
+    QrType.VCARD -> "Contact card"
 }

@@ -1,100 +1,94 @@
 package com.qrcode.studio.repository
 
-import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
-import com.google.zxing.WriterException
 import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.HashMap
 
-class QrRepository(private val context: Context) {
+/**
+ * Creates QR bitmaps on a background dispatcher so the UI stays responsive.
+ */
+class QrRepository {
 
-    /**
-     * Generate QR code bitmap from text content
-     */
     suspend fun generateQrBitmap(
-        text: String,
-        size: Int = 512,
-        fgColor: Int = Color.BLACK,
-        bgColor: Int = Color.WHITE
-    ): Result<Bitmap> = withContext(Dispatchers.IO) {
-        try {
-            val hints = HashMap<EncodeHintType, Any>()
-            hints[EncodeHintType.MARGIN] = 2
-            hints[EncodeHintType.CHARACTER_SET] = "UTF-8"
+        content: String,
+        size: Int = DEFAULT_SIZE,
+        foregroundColor: Int = Color.BLACK,
+        backgroundColor: Int = Color.WHITE,
+        margin: Int = DEFAULT_MARGIN
+    ): Result<Bitmap> = withContext(Dispatchers.Default) {
+        runCatching {
+            require(content.isNotBlank()) { "Content cannot be empty." }
 
-            val writer = QRCodeWriter()
-            val bitMatrix = writer.encode(text, BarcodeFormat.QR_CODE, size, size, hints)
+            val targetSize = size.coerceIn(MIN_SIZE, MAX_SIZE)
+            // The quiet zone is measured in QR modules, as required by the
+            // spec. Four modules keeps codes reliable for every scanner.
+            val quietZoneModules = margin.coerceIn(MIN_MODULES, MAX_MODULES)
 
-            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565)
-            for (x in 0 until size) {
-                for (y in 0 until size) {
-                    bitmap.setPixel(x, y, if (bitMatrix.get(x, y)) fgColor else bgColor)
-                }
+            val hints = mapOf(
+                EncodeHintType.CHARACTER_SET to Charsets.UTF_8.name(),
+                EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
+                EncodeHintType.MARGIN to quietZoneModules
+            )
+
+            val matrix = QRCodeWriter().encode(
+                content,
+                BarcodeFormat.QR_CODE,
+                targetSize,
+                targetSize,
+                hints
+            )
+
+            val bitmap = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(backgroundColor)
+
+            val paint = Paint().apply {
+                color = foregroundColor
+                isAntiAlias = false
+                style = Paint.Style.FILL
             }
 
-            Result.success(bitmap)
-        } catch (e: WriterException) {
-            Result.failure(e)
-        } catch (e: Exception) {
-            Result.failure(e)
+            // Scale the whole module grid (including the quiet zone) so the
+            // requested pixel size is filled exactly.
+            val moduleScale = targetSize.toFloat() / matrix.width
+            canvas.save()
+            canvas.scale(moduleScale, moduleScale)
+            for (y in 0 until matrix.height) {
+                for (x in 0 until matrix.width) {
+                    if (matrix.get(x, y)) {
+                        canvas.drawRect(x.toFloat(), y.toFloat(), x + 1f, y + 1f, paint)
+                    }
+                }
+            }
+            canvas.restore()
+
+            bitmap
+        }.recoverCatching { error ->
+            if (error is com.google.zxing.WriterException) {
+                throw IllegalArgumentException(
+                    "This content is too long for a QR code. Try a shorter value.",
+                    error
+                )
+            }
+            throw error
         }
     }
 
-    /**
-     * Build WiFi QR string
-     */
-    fun buildWifiQrData(ssid: String, password: String, encryption: String): String {
-        return "WIFI:T:${encryption};S:$ssid;P:$password;;"
-    }
-
-    /**
-     * Build email QR string
-     */
-    fun buildEmailQrData(email: String, subject: String, body: String): String {
-        val encodedSubject = UriUtil.urlEncode(subject)
-        val encodedBody = UriUtil.urlEncode(body)
-        return "mailto:$email?subject=$encodedSubject&body=$encodedBody"
-    }
-
-    /**
-     * Build vCard QR data
-     */
-    fun buildVcardQrData(
-        firstName: String, lastName: String, organization: String,
-        phone: String, email: String, website: String
-    ): String {
-        val vcard = StringBuilder()
-        vcard.append("BEGIN:VCARD\nVERSION:3.0\n")
-        vcard.append("N:$lastName;$firstName\n")
-        vcard.append("FN:$firstName $lastName\n")
-        if (organization.isNotBlank()) vcard.append("ORG:$organization\n")
-        if (phone.isNotBlank()) vcard.append("TEL:$phone\n")
-        if (email.isNotBlank()) vcard.append("EMAIL:$email\n")
-        if (website.isNotBlank()) vcard.append("URL:$website\n")
-        vcard.append("END:VCARD")
-        return vcard.toString()
-    }
-
-    /**
-     * Check if input is valid URL
-     */
-    fun isValidUrl(text: String): Boolean {
-        return text.startsWith("http://", true) || text.startsWith("https://", true)
-    }
-
     companion object {
-        const val MIN_QR_SIZE = 200
-        const val MAX_QR_SIZE = 1024
-        const val DEFAULT_QR_SIZE = 400
-    }
-}
+        const val MIN_SIZE = 200
+        const val MAX_SIZE = 1024
+        const val DEFAULT_SIZE = 512
 
-object UriUtil {
-    fun urlEncode(input: String): String =
-        java.net.URLEncoder.encode(input, "UTF-8").replace("+", "%20")
+        /** Quiet zone in QR modules. Four is the minimum required by the spec. */
+        const val MIN_MODULES = 0
+        const val MAX_MODULES = 8
+        const val DEFAULT_MARGIN = 4
+    }
 }
