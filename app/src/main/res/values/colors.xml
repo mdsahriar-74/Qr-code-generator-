@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#6366f1</color>
+    <color name="primary_dark">#4f46e5</color>
+    <color name="accent">#ec4899</color>
+    <color name="background">#F8F9FA</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="text_primary">#1a1a2e</color>
+    <color name="text_secondary">#6b7280</color>
+    <color name="success">#10b981</color>
+    <color name="error">#ef4444</color>
+    <color name="warning">#f59e0b</color>
+    <color name="midnight_fg">#1a1a2e</color>
+    <color name="midnight_bg">#ffffff</color>
+    <color name="sunset_fg">#ff6b6b</color>
+    <color name="sunset_bg">#fff5f5</color>
+    <color name="ocean_fg">#4ecdc4</color>
+    <color name="ocean_bg">#f0fffe</color>
+    <color name="purple_fg">#6c5ce7</color>
+    <color name="purple_bg">#f8f7ff</color>
+    <color name="gold_fg">#fdcb6e</color>
+    <color name="gold_bg">#fffff0</color>
+    <color name="mint_fg">#00b894</color>
+    <color name="mint_bg">#f0fff4</color>
+    <color name="rose_fg">#e84393</color>
+    <color name="rose_bg">#fff5fb</color>
+    <color name="sky_fg">#0984e3</color>
+    <color name="sky_bg">#f0f8ff</color>
+</resources>

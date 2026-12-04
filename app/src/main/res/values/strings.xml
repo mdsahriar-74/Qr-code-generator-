@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QR Studio</string>
+    <string name="label_text_url">Text / URL</string>
+    <string name="label_wifi">WiFi</string>
+    <string name="label_email">Email</string>
+    <string name="label_phone">Phone</string>
+    <string name="label_vcard">vCard</string>
+    <string name="enter_content">Enter text or URL…</string>
+    <string name="network_name">Network Name</string>
+    <string name="password">Password</string>
+    <string name="email_address">hello@example.com</string>
+    <string name="subject">Subject</string>
+    <string name="message">Write your message…</string>
+    <string name="phone_number">+880 1XXX‑XXXXXX</string>
+    <string name="first_name">John</string>
+    <string name="last_name">Doe</string>
+    <string name="organization">Company Inc.</string>
+    <string name="website">https://example.com</string>
+    <string name="encryption_type">Encryption</string>
+    <string name="generate_qr">Generate QR Code</string>
+    <string name="generating">Generating…</string>
+    <string name="your_qr_code">Your QR Code</string>
+    <string name="qr_ready">QR Ready!</string>
+    <string name="download_png">PNG</string>
+    <string name="download_jpg">JPG</string>
+    <string name="share">Share</string>
+    <string name="save_to_device">Save</string>
+    <string name="generate_another">Generate Another</string>
+    <string name="customize">Customize</string>
+    <string name="foreground">Foreground</string>
+    <string name="background">Background</string>
+    <string name="size_label">Size: %d px</string>
+    <string name="margin_label">Margin: %d px</string>
+    <string name="error_fill_content">Please fill in some content first!</string>
+    <string name="success_copied">Copied to clipboard!</string>
+    <string name="error_generation">Failed to generate QR code</string>
+</resources>

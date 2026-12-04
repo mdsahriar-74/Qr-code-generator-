@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vector drawable for launcher icon - QR Studio Logo -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Background rounded square -->
+    <path
+        android:fillColor="#6366f1"
+        android:pathData="M27 18h54c3.3 0 6 2.7 6 6v60c0 3.3-2.7 6-6 6H27c-3.3 0-6-2.7-6-6V24c0-3.3 2.7-6 6-6z"/>
+
+    <!-- QR Code pattern - top left finder -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30 28h12v12H30z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M33 31h6v6H33z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36 34h0h0z"/>
+
+    <!-- QR Code pattern - top right finder -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M66 28h12v12H66z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M69 31h6v6H69z"/>
+
+    <!-- QR Code pattern - bottom left finder -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30 64h12v12H30z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M33 67h6v6H33z"/>
+
+    <!-- Data modules row 1 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42 28h6v6H42zM51 28h3v3H51zM55 28h3v3H55zM59 28h3v3H59zM63 28h3v3H63z"/>
+
+    <!-- Data modules row 2 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42 34h3v3H42zM48 34h3v3H48zM54 34h3v3H54zM60 34h3v3H60z"/>
+
+    <!-- Center accent line -->
+    <path
+        android:fillColor="#ec4899"
+        android:pathData="M45 50h18v8H45z"/>
+
+    <!-- Bottom data modules -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30 82h6v6H30zM42 82h3v3H42zM48 82h6v6H48zM60 82h3v3H60zM66 82h6v6H66z"/>
+
+</vector>
